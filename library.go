@@ -78,7 +78,10 @@ func (b Book) BestID() string {
 // validate via download flow.
 func (b Book) Downloadable() bool {
 	// Most downloadable content on Audible is audiobook format (or product entry).
-	if strings.EqualFold(b.ContentType, "audiobook") || strings.EqualFold(b.ContentType, "product") {
+	contentType := strings.TrimSpace(b.ContentType)
+	if strings.EqualFold(contentType, "audiobook") ||
+		strings.EqualFold(contentType, "product") ||
+		strings.EqualFold(contentType, "lecture") {
 		return true
 	}
 
@@ -370,33 +373,61 @@ func (c *Client) GetLibrary(ctx context.Context, opts ...LibraryOption) (*Librar
 
 // GetAllLibrary retrieves all books in the user's library, handling pagination.
 func (c *Client) GetAllLibrary(ctx context.Context, opts ...LibraryOption) ([]Book, error) {
-	var allBooks []Book
-	page := 1
-	pageSize := 50
+	books, _, err := c.GetAllLibraryWithTotal(ctx, opts...)
+	return books, err
+}
 
-	for {
-		pageOpts := append(opts, WithPage(page), WithPageSize(pageSize))
+// GetAllLibraryWithTotal retrieves all books in the user's library and returns
+// the API-reported total_results value.
+func (c *Client) GetAllLibraryWithTotal(ctx context.Context, opts ...LibraryOption) ([]Book, int, error) {
+	const pageSize = 50
+	const maxPages = 2000
+
+	var allBooks []Book
+	seen := make(map[string]struct{})
+	total := 0
+	hasTotal := false
+
+	for page := 1; page <= maxPages; page++ {
+		if err := ctx.Err(); err != nil {
+			return allBooks, total, err
+		}
+
+		pageOpts := append(append([]LibraryOption(nil), opts...), WithPage(page), WithPageSize(pageSize))
 		library, err := c.GetLibrary(ctx, pageOpts...)
 		if err != nil {
-			return nil, fmt.Errorf("failed to get library page %d: %w", page, err)
+			return allBooks, total, fmt.Errorf("failed to get library page %d: %w", page, err)
 		}
 
-		allBooks = append(allBooks, library.Items...)
+		if library.TotalResults > 0 {
+			total = library.TotalResults
+			hasTotal = true
+		}
 
-		// Stop when we get a short page (fewer items than requested means
-		// we've reached the end).  Also stop if TotalResults is reported and
-		// we've already fetched that many.
-		if len(library.Items) < pageSize {
+		newOnPage := 0
+		for _, book := range library.Items {
+			id := book.BestID()
+			if id != "" {
+				if _, exists := seen[id]; exists {
+					continue
+				}
+				seen[id] = struct{}{}
+			}
+			allBooks = append(allBooks, book)
+			newOnPage++
+		}
+
+		// Audible may return short pages while additional pages remain.
+		if len(library.Items) == 0 || (hasTotal && len(allBooks) >= total) || newOnPage == 0 {
 			break
 		}
-		if library.TotalResults > 0 && len(allBooks) >= library.TotalResults {
-			break
-		}
 
-		page++
+		if page == maxPages {
+			return allBooks, total, fmt.Errorf("library pagination exceeded %d pages", maxPages)
+		}
 	}
 
-	return allBooks, nil
+	return allBooks, total, nil
 }
 
 // GetBook retrieves a single book by ASIN.

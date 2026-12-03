@@ -61,6 +61,11 @@ func TestBookDownloadable(t *testing.T) {
 			want: true,
 		},
 		{
+			name: "lecture content_type implies downloadable",
+			book: audible.Book{IsDownloadable: false, ContentType: " Lecture "},
+			want: true,
+		},
+		{
 			name: "delivery type implies downloadable",
 			book: audible.Book{IsDownloadable: false, ContentType: "ebook", ContentDeliveryType: "AAXC"},
 			want: true,

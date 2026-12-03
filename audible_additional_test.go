@@ -363,6 +363,44 @@ func TestGetAllLibrary(t *testing.T) {
 	}
 }
 
+func TestGetAllLibraryContinuesAfterShortPagesAndDeduplicates(t *testing.T) {
+	pages := map[string]string{
+		"1": `{"items":[{"asin":"B001"},{"asin":"B002"}]}`,
+		"2": `{"items":[{"asin":"B002"},{"asin":"B003"}],"total_results":4}`,
+		"3": `{"items":[{"asin":"B004"}],"total_results":4}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(pages[r.URL.Query().Get("page")])); err != nil {
+			t.Errorf("write page response: %v", err)
+		}
+	}))
+	defer server.Close()
+
+	c := NewClient(MarketplaceUS)
+	c.SetAPIEndpoint(server.URL)
+	c.SetCredentials(&Credentials{
+		ADPToken: "token", DevicePrivateKey: generateTestPrivateKey(t),
+		AccessToken: "a", RefreshToken: "r", ExpiresAt: time.Now().Add(time.Hour),
+	})
+
+	books, total, err := c.GetAllLibraryWithTotal(context.Background())
+	if err != nil {
+		t.Fatalf("GetAllLibraryWithTotal returned error: %v", err)
+	}
+	if total != 4 {
+		t.Fatalf("total_results = %d, want 4", total)
+	}
+	if len(books) != 4 {
+		t.Fatalf("got %d unique books, want 4: %+v", len(books), books)
+	}
+	for i, want := range []string{"B001", "B002", "B003", "B004"} {
+		if got := books[i].BestID(); got != want {
+			t.Errorf("books[%d].BestID() = %q, want %q", i, got, want)
+		}
+	}
+}
+
 func TestExtractActivationBytes(t *testing.T) {
 	activationData := make([]byte, 568)
 	binary.LittleEndian.PutUint32(activationData[0:4], 0x04030201)
@@ -617,7 +655,7 @@ func TestCanDownloadEndToEnd(t *testing.T) {
 	c.SetAPIEndpoint(server.URL)
 	c.SetCredentials(&Credentials{ADPToken: "x", AccessToken: "a", RefreshToken: "r", ExpiresAt: time.Now().Add(1 * time.Hour), DevicePrivateKey: generateTestPrivateKey(t)})
 
-	ok, err := c.CanDownload(context.Background(), Book{ASIN: "B001", ContentType: "audiobook"})
+	ok, err := c.CanDownload(context.Background(), Book{ASIN: "B001", ContentType: "Lecture"})
 	if err != nil {
 		t.Fatalf("CanDownload returned error: %v", err)
 	}
