@@ -16,11 +16,35 @@ and approval does not prove that the implementation satisfies it.
 | [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft foundation |
 | [LIB](library.md) | Library retrieval, pagination and book identifiers | Draft foundation |
 | [DL](downloads.md) | License information and download writer lifecycle | Draft foundation |
+| [AUTH](authentication.md) | Sign-in inputs, registration profiles and deregistration | Draft extraction |
+| [HTTP](transport.md) | Marketplaces, endpoint routing and request transport | Draft extraction |
+| [ERR](errors.md) | Error identity, denial reasons and sensitive diagnostics | Draft extraction |
+| [META](metadata.md) | Chapter retrieval/formatting and date parsing | Draft extraction |
+| [ACT](activation.md) | Activation retrieval, caching and extraction | Draft extraction |
+| [CRYPTO](crypto.md) | Public crypto helpers and protocol encodings | Draft extraction |
+| [REPO](repository.md) | Compatibility, examples and delivery evidence | Draft extraction |
 
-Further discovery is needed for authentication and device registration,
-marketplaces and request signing, shared errors and diagnostics, metadata and
-activation bytes, security helpers, and compatibility and releases. These
-topics are not necessarily missing features or separate future documents.
+The [discovery inventory](inventory.md) maps inspected surfaces, definition
+priorities and remaining gaps. This is a first breadth pass, not an exhaustive
+specification or a percentage estimate of completeness. All ten owners and
+their 24 requirement IDs remain drafts; no whole-contract approvals or
+fulfillment claims are made.
+
+## Repository Skills
+
+- [extract-contract](../../.github/skills/extract-contract/SKILL.md): evidence
+  and ownership discovery without runtime changes.
+- [refine-contract](../../.github/skills/refine-contract/SKILL.md): concrete
+  caller scenarios and narrowly scoped owner decisions.
+- [align-contract](../../.github/skills/align-contract/SKILL.md): assess or
+  implement against approved requirements when authorized.
+
+The skills adapt the existing compose_plugin workflow and its Go adaptation
+in go-compose-manager-plus. The [source register](sources.md) records exact
+revisions, paths and deviations. The
+[extraction template](../../.github/skills/extract-contract/assets/contract-template.md)
+provides a standard format without requiring every optional concern to become
+a speculative guarantee.
 
 ## Format And Change Workflow
 

@@ -2,6 +2,9 @@
 
 **Status:** Draft foundation; no requirement or proposed case is approved.
 
+**Baseline:** 2026-12-03, runtime `807beb3`; see the
+[inventory](inventory.md#scope-and-evidence) for worktree and research scope.
+
 ## Purpose And Scope
 
 Define retrieval, pagination, identifiers, and the meaning of library results.
@@ -24,9 +27,14 @@ error. The total can exceed the number returned; zero does not distinguish an
 unavailable total from an empty total. See
 [library implementation](../../library.go).
 
+All-pages retrieval currently overrides `WithPage` and `WithPageSize` to start
+at page 1 with 50 items per page; other options are forwarded. `GetBook` uses
+response groups rather than the pagination options. See `GetLibrary`,
+`GetBook`, and `GetAllLibraryWithTotal` in the implementation.
+
 **Open:** What completeness information should callers receive beyond the
-reported total and error? Which options and cancellation guarantees apply to
-the all-pages methods?
+reported total and error? Which option and cancellation behaviors should be
+stable guarantees?
 
 ### LIB-002: Pagination And Partial Results
 
@@ -35,6 +43,11 @@ items with identifiers, retains items without identifiers, and can return
 collected items with an error. Repeated pages without new items can cause an
 error. A successful response is not proof that Audible exposed every item.
 See [pagination implementation](../../library.go).
+
+The current loop stops on an empty page or when its collected count reaches
+the reported total, and guards repeated no-new-item pages and a maximum page
+count. It preserves first-seen item order. These thresholds are implementation
+observations, not approved compatibility promises.
 
 **Open:** Which termination, ordering, deduplication, and partial-result
 behaviors should be stable promises? How should callers distinguish a
@@ -55,17 +68,22 @@ Depends on [CLIENT-001](client.md#client-001-credential-state-and-ownership)
 and [CLIENT-002](client.md#client-002-refresh-and-persistence) for client
 credentials and refresh. [LIB-003](#lib-003-book-identifiers-and-eligibility)
 uses [DL-001](downloads.md#dl-001-license-information) for license information.
-Applications consume these results for their own library policies.
+LIB-001/002 depend on HTTP-001/002 in
+[HTTP](transport.md#dependencies). All three LIB requirements consume
+[ERR-001](errors.md#err-001-error-identity-and-scope).
+REPO-001/002/003 in [REPO](repository.md#dependencies) consume these requirements
+for compatibility, guidance and verification. Applications own library policy;
+no dependency on an Audplexus database or pruning rule is introduced.
 
 ## Acceptance Cases
 
 Proposed for review, not yet approved:
 
-- A short or duplicate-only page does not silently discard later results.
-- A page error or cancellation exposes any partial results according to the
+- LIB-002: A short or duplicate-only page does not silently discard later results.
+- LIB-001/002: A page error or cancellation exposes any partial results according to the
   agreed contract, without presenting them as confirmed complete.
-- Each supported identifier survives the agreed JSON and retrieval flows.
-- Metadata eligibility is distinguishable from a successful license request.
+- LIB-003: Each supported identifier survives the agreed JSON and retrieval flows.
+- LIB-003: Metadata eligibility is distinguishable from a successful license request.
 
 ## Decisions
 

@@ -1,0 +1,87 @@
+# ERR: Errors And Diagnostics
+
+**Status:** Draft extraction; observed behavior, not owner approval.
+
+**Baseline:** 2026-12-03, runtime `807beb3`; see the
+[inventory](inventory.md#scope-and-evidence) for worktree and research scope.
+
+## Purpose And Scope
+
+Own error identity, structured denial interpretation, and diagnostic exposure.
+Operations own when failure occurs; applications own presentation and retry policy.
+
+## Ownership
+
+The SDK exposes errors and controls its own diagnostics. Callers must not infer
+stable machine-readable semantics from arbitrary error strings. This draft does
+not yet define a universal error taxonomy or automatic retry policy.
+
+## Requirements
+
+### ERR-001: Error Identity And Scope
+
+**Observed:** [errors.go](../../errors.go) exports sentinels. The API request
+path maps 401, 404 and 429 to specific errors; other paths can return formatted
+status/body errors instead. `LicenseDeniedError` includes structured reasons.
+`HasReason` matches case-insensitively with empty-field wildcards, but two empty
+fields do not match. Idle cancellation uses `ErrDownloadStalled`.
+
+Evidence: [library.go](../../library.go), `doAPIRequest`;
+[download.go](../../download.go), `LicenseDeniedError`,
+`HasReason`, `DownloadBookWithOptions`.
+
+**Open:** Which errors are stable across operation paths, context error
+preservation, retry classification, and whether HTTP status/retry metadata
+needs a structured public representation.
+
+### ERR-002: Sensitive Diagnostics
+
+**Observed:** `DEBUG_GO_AUDIBLE` enables raw license response and key-fragment
+output. Some request failures include upstream response bodies. Returned error
+strings and debug logs are therefore not established as safe to share.
+
+Evidence: [download.go](../../download.go), debug helpers and
+`GetDownloadInfo`; [auth.go](../../auth.go), non-200 responses;
+[debug issue](https://github.com/mstrhakr/go-audible/issues/12).
+
+**Open:** Redaction and safe diagnostic interface, retained upstream details,
+and caller guidance. No permission to log secrets is implied.
+
+## Dependencies
+
+ERR-001 consumes response status handling from
+[HTTP-002](transport.md#http-002-request-and-transport-behavior).
+ERR-001 is consumed by AUTH-001/002/003 in
+[AUTH](authentication.md#dependencies), CLIENT-002 in
+[CLIENT](client.md#dependencies), LIB-001/002/003 in
+[LIB](library.md#dependencies), DL-001/002/003 in
+[DL](downloads.md#dependencies), META-001/002 in
+[META](metadata.md#dependencies), ACT-001/002 in
+[ACT](activation.md#dependencies), and CRYPTO-002 in
+[CRYPTO](crypto.md#dependencies). ERR-002 is consumed by
+[DL-001](downloads.md#dl-001-license-information) and
+[ACT-001/002](activation.md#dependencies).
+REPO-001/002/003 in [REPO](repository.md#dependencies) consume both ERR
+requirements for compatibility, guidance and verification.
+
+## Acceptance Cases
+
+Candidate cases:
+
+- ERR-001: Callers can distinguish agreed auth, rate-limit, denial and cancellation
+  conditions without parsing human-facing messages.
+- ERR-001: A wrapped denial retains its structured reasons and documented matching rule.
+- ERR-002: Diagnostics have an explicit sensitive-data policy, tested without real secrets.
+
+## Decisions
+
+No ERR requirement approved. Existence of an exported sentinel does not prove
+every operation emits it. Sensitive-output changes remain tracked separately.
+
+## Verification
+
+Evidence: [denial tests](../../download_internal_test.go),
+`TestLicenseDeniedHasReason`, `TestParseLicenseDenialReasons`;
+[status tests](../../audible_additional_test.go),
+`TestDoAPIRequestStatusMapping`; [idle tests](../../download_idle_test.go).
+No tests run for this extraction; absence of secret leakage is not verified.
