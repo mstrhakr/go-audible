@@ -14,4 +14,5 @@ var (
 	ErrInvalidKeyLength   = errors.New("key must be 16 bytes")
 	ErrDataTooShort       = errors.New("data must contain at least 2 uint32 values")
 	ErrInvalidActivation  = errors.New("invalid activation blob")
+	ErrDownloadStalled    = errors.New("download stalled")
 )

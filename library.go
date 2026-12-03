@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Library represents the user's Audible library.
@@ -68,6 +69,18 @@ func (b Book) BestID() string {
 		return b.ISBN13
 	}
 	return b.OtherID
+}
+
+// ParseDate parses the date and timestamp formats returned by Audible.
+// Empty or unrecognized values return an error.
+func ParseDate(value string) (time.Time, error) {
+	value = strings.TrimSpace(value)
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02"} {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("invalid Audible date %q", value)
 }
 
 // Downloadable reports whether a Book is eligible for Audible download.
@@ -378,7 +391,10 @@ func (c *Client) GetAllLibrary(ctx context.Context, opts ...LibraryOption) ([]Bo
 }
 
 // GetAllLibraryWithTotal retrieves all books in the user's library and returns
-// the API-reported total_results value.
+// the API-reported total_results value, or zero when it is unavailable.
+// Audible can report a larger total than the items accessible with the chosen
+// response groups. A repeated run of pages without new items returns an error
+// with the items collected so far rather than silently truncating the library.
 func (c *Client) GetAllLibraryWithTotal(ctx context.Context, opts ...LibraryOption) ([]Book, int, error) {
 	const pageSize = 50
 	const maxPages = 2000
@@ -387,6 +403,7 @@ func (c *Client) GetAllLibraryWithTotal(ctx context.Context, opts ...LibraryOpti
 	seen := make(map[string]struct{})
 	total := 0
 	hasTotal := false
+	pagesWithoutNew := 0
 
 	for page := 1; page <= maxPages; page++ {
 		if err := ctx.Err(); err != nil {
@@ -418,8 +435,16 @@ func (c *Client) GetAllLibraryWithTotal(ctx context.Context, opts ...LibraryOpti
 		}
 
 		// Audible may return short pages while additional pages remain.
-		if len(library.Items) == 0 || (hasTotal && len(allBooks) >= total) || newOnPage == 0 {
+		if len(library.Items) == 0 || (hasTotal && len(allBooks) >= total) {
 			break
+		}
+		if newOnPage == 0 {
+			pagesWithoutNew++
+			if pagesWithoutNew >= 2 {
+				return allBooks, total, fmt.Errorf("library pagination returned no new items for %d consecutive pages", pagesWithoutNew)
+			}
+		} else {
+			pagesWithoutNew = 0
 		}
 
 		if page == maxPages {

@@ -111,8 +111,8 @@ if err != nil {
 err = client.UnmarshalCredentials(data)
 ```
 
-Note: `LoadCredentials` and `SaveCredentials` are currently placeholders and
-return `not implemented`.
+`LoadCredentials` and `SaveCredentials` also support JSON files. Protect these
+credentials as secrets.
 
 ## Library API
 
@@ -126,9 +126,17 @@ library, err := client.GetLibrary(ctx,
 // Entire library (auto-pagination)
 allBooks, err := client.GetAllLibrary(ctx)
 
+// The reported total can differ from the returned items due to Audible filters.
+allBooks, total, err := client.GetAllLibraryWithTotal(ctx)
+
 // Single book
 book, err := client.GetBook(ctx, "B08G9PRS1K")
 ```
+
+`purchase_date` may require adding `"relationships"` to the response groups.
+Use `ParseDate` to parse Audible's date-only or RFC3339 timestamps. Choose
+response groups carefully: Audible can filter out entries when some groups
+are requested.
 
 ## Download API
 
@@ -145,6 +153,10 @@ chapters, err := client.GetChapters(ctx, "B08G9PRS1K")
 
 // Stream download using your DownloadWriter implementation
 _, err = client.DownloadBook(ctx, "B08G9PRS1K", writer)
+
+// Optionally cancel if no content arrives for two minutes.
+_, err = client.DownloadBookWithOptions(ctx, "B08G9PRS1K", writer,
+    audible.WithDownloadIdleTimeout(2 * time.Minute))
 ```
 
 For AAXC content, `info.LicenseResponse` may contain `Key` and `IV` for decryption.

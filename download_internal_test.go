@@ -66,6 +66,27 @@ func TestParseLicenseDenialReasons(t *testing.T) {
 	}
 }
 
+func TestLicenseDeniedHasReason(t *testing.T) {
+	denied := &LicenseDeniedError{Reasons: []LicenseDenialReason{
+		{RejectionReason: "CustomerThrottled", ValidationType: "Ownership"},
+		{RejectionReason: "RequesterEligibility", ValidationType: "Membership"},
+	}}
+	for _, tc := range []struct {
+		rejection, validation string
+		want                  bool
+	}{
+		{"customerthrottled", "", true},
+		{"REQUESTERELIGIBILITY", "membership", true},
+		{"", "ownership", true},
+		{"CustomerThrottled", "Membership", false},
+		{"", "", false},
+	} {
+		if got := denied.HasReason(tc.rejection, tc.validation); got != tc.want {
+			t.Errorf("HasReason(%q, %q) = %v, want %v", tc.rejection, tc.validation, got, tc.want)
+		}
+	}
+}
+
 func TestLicenseDeniedError_Error(t *testing.T) {
 	err := (&LicenseDeniedError{
 		ASIN:       "B002V19RO6",

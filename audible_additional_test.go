@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -397,6 +398,50 @@ func TestGetAllLibraryContinuesAfterShortPagesAndDeduplicates(t *testing.T) {
 	for i, want := range []string{"B001", "B002", "B003", "B004"} {
 		if got := books[i].BestID(); got != want {
 			t.Errorf("books[%d].BestID() = %q, want %q", i, got, want)
+		}
+	}
+}
+
+func TestGetAllLibraryDuplicateOnlyPage(t *testing.T) {
+	for _, repeat := range []bool{false, true} {
+		t.Run(fmt.Sprintf("repeat=%t", repeat), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				page := r.URL.Query().Get("page")
+				if page == "1" || page == "2" || repeat {
+					_, _ = w.Write([]byte(`{"items":[{"asin":"B001"}],"total_results":2}`))
+				} else {
+					_, _ = w.Write([]byte(`{"items":[{"asin":"B002"}],"total_results":2}`))
+				}
+			}))
+			defer server.Close()
+			c := NewClient(MarketplaceUS)
+			c.SetAPIEndpoint(server.URL)
+			c.SetCredentials(&Credentials{
+				ADPToken: "token", DevicePrivateKey: generateTestPrivateKey(t),
+				AccessToken: "a", ExpiresAt: time.Now().Add(time.Hour),
+			})
+			books, _, err := c.GetAllLibraryWithTotal(context.Background())
+			if repeat {
+				if err == nil || len(books) != 1 {
+					t.Fatalf("repeated page: books=%d, error=%v", len(books), err)
+				}
+			} else if err != nil || len(books) != 2 || books[1].BestID() != "B002" {
+				t.Fatalf("later title lost: books=%v, error=%v", books, err)
+			}
+		})
+	}
+}
+
+func TestParseDate(t *testing.T) {
+	for _, value := range []string{"2024-01-02", "2024-01-02T03:04:05Z", " 2024-01-02T03:04:05.123Z "} {
+		if _, err := ParseDate(value); err != nil {
+			t.Errorf("ParseDate(%q): %v", value, err)
+		}
+	}
+	for _, value := range []string{"", "not a date"} {
+		if _, err := ParseDate(value); err == nil {
+			t.Errorf("ParseDate(%q) unexpectedly succeeded", value)
 		}
 	}
 }
@@ -832,7 +877,7 @@ func TestDownloadBookAttemptSuccess(t *testing.T) {
 
 	writer := &testDownloadWriter{}
 	info := &DownloadInfo{ContentURL: server.URL}
-	w, err := c.downloadBookAttempt(context.Background(), "B001", writer, info)
+	w, err := c.downloadBookAttempt(context.Background(), "B001", writer, info, nil, 0)
 	if err != nil {
 		t.Fatalf("downloadBookAttempt failed: %v", err)
 	}

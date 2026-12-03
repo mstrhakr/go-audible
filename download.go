@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 )
 
 const (
@@ -115,6 +116,22 @@ type LicenseDeniedError struct {
 	StatusCode string
 	Message    string
 	Reasons    []LicenseDenialReason
+}
+
+// HasReason reports whether any structured denial reason matches the supplied
+// rejection reason and validation type, ignoring case. An empty field matches
+// any value; both fields empty never match.
+func (e *LicenseDeniedError) HasReason(rejectionReason, validationType string) bool {
+	if e == nil || (rejectionReason == "" && validationType == "") {
+		return false
+	}
+	for _, reason := range e.Reasons {
+		if (rejectionReason == "" || strings.EqualFold(reason.RejectionReason, rejectionReason)) &&
+			(validationType == "" || strings.EqualFold(reason.ValidationType, validationType)) {
+			return true
+		}
+	}
+	return false
 }
 
 func (e *LicenseDeniedError) Error() string {
@@ -564,6 +581,45 @@ func (c *Client) GetChapters(ctx context.Context, asin string) (*ChapterInfo, er
 // DownloadBook downloads an audiobook to the specified writer.
 // Returns the number of bytes written.
 func (c *Client) DownloadBook(ctx context.Context, asin string, writer DownloadWriter) (int64, error) {
+	return c.DownloadBookWithOptions(ctx, asin, writer)
+}
+
+// DownloadOption configures a download.
+type DownloadOption func(*downloadOptions)
+
+type downloadOptions struct {
+	idleTimeout time.Duration
+}
+
+// WithDownloadIdleTimeout cancels a download after the given time without
+// receiving content bytes, including time spent waiting for the license or
+// CDN response. A zero timeout disables the watchdog.
+func WithDownloadIdleTimeout(timeout time.Duration) DownloadOption {
+	return func(options *downloadOptions) { options.idleTimeout = timeout }
+}
+
+// DownloadBookWithOptions downloads an audiobook with optional settings.
+func (c *Client) DownloadBookWithOptions(ctx context.Context, asin string, writer DownloadWriter, opts ...DownloadOption) (written int64, err error) {
+	var options downloadOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
+	if options.idleTimeout < 0 {
+		return 0, fmt.Errorf("download idle timeout must not be negative")
+	}
+	var timer *time.Timer
+	if options.idleTimeout > 0 {
+		var cancel context.CancelCauseFunc
+		ctx, cancel = context.WithCancelCause(ctx)
+		timer = time.AfterFunc(options.idleTimeout, func() { cancel(ErrDownloadStalled) })
+		defer func() {
+			timer.Stop()
+			if errors.Is(context.Cause(ctx), ErrDownloadStalled) {
+				err = fmt.Errorf("download stalled after %s without content: %w", options.idleTimeout, ErrDownloadStalled)
+			}
+			cancel(nil)
+		}()
+	}
 	for attempt := 1; attempt <= maxCDNRetryAttempts; attempt++ {
 		// Get a fresh content URL each attempt. Some CDN responses are transient.
 		info, err := c.GetDownloadInfo(ctx, asin)
@@ -575,7 +631,7 @@ func (c *Client) DownloadBook(ctx context.Context, asin string, writer DownloadW
 			return 0, fmt.Errorf("no content URL available for %s", asin)
 		}
 
-		written, err := c.downloadBookAttempt(ctx, asin, writer, info)
+		written, err := c.downloadBookAttempt(ctx, asin, writer, info, timer, options.idleTimeout)
 		if err == nil {
 			return written, nil
 		}
@@ -591,7 +647,7 @@ func (c *Client) DownloadBook(ctx context.Context, asin string, writer DownloadW
 	return 0, fmt.Errorf("download failed after %d attempts", maxCDNRetryAttempts)
 }
 
-func (c *Client) downloadBookAttempt(ctx context.Context, asin string, writer DownloadWriter, info *DownloadInfo) (int64, error) {
+func (c *Client) downloadBookAttempt(ctx context.Context, asin string, writer DownloadWriter, info *DownloadInfo, timer *time.Timer, idleTimeout time.Duration) (int64, error) {
 	resp, err := c.doDownloadRequest(ctx, info.ContentURL)
 	if err != nil {
 		return 0, fmt.Errorf("download request failed: %w", err)
@@ -609,7 +665,11 @@ func (c *Client) downloadBookAttempt(ctx context.Context, asin string, writer Do
 
 	// Peek at the first bytes to detect short textual CDN error responses.
 	peekBuf := make([]byte, cdnPeekBytes)
-	peekN, peekErr := io.ReadFull(resp.Body, peekBuf)
+	var body io.Reader = resp.Body
+	if timer != nil {
+		body = &idleDownloadReader{reader: body, timer: timer, timeout: idleTimeout}
+	}
+	peekN, peekErr := io.ReadFull(body, peekBuf)
 	if peekN > 0 && peekN < cdnPeekBytes {
 		errText := strings.TrimSpace(string(peekBuf[:peekN]))
 		return 0, &cdnTextError{peekBytes: peekN, message: errText}
@@ -618,7 +678,7 @@ func (c *Client) downloadBookAttempt(ctx context.Context, asin string, writer Do
 		return 0, fmt.Errorf("failed to read CDN response: %w", peekErr)
 	}
 
-	fullBody := io.MultiReader(bytes.NewReader(peekBuf[:peekN]), resp.Body)
+	fullBody := io.MultiReader(bytes.NewReader(peekBuf[:peekN]), body)
 	contentLength := resp.ContentLength
 
 	if err := writer.OnStart(asin, contentLength, info); err != nil {
@@ -654,6 +714,20 @@ func (c *Client) downloadBookAttempt(ctx context.Context, asin string, writer Do
 	}
 
 	return written, nil
+}
+
+type idleDownloadReader struct {
+	reader  io.Reader
+	timer   *time.Timer
+	timeout time.Duration
+}
+
+func (r *idleDownloadReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	if n > 0 {
+		r.timer.Reset(r.timeout)
+	}
+	return n, err
 }
 
 type cdnTextError struct {
