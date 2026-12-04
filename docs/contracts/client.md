@@ -70,7 +70,9 @@ file; this does not change an existing file's permissions. See
 **Approved slice (2026-12-03):** Callers can detect when client credential
 state changes, including when a request refreshes an access token. The
 application remains responsible for its own storage and when to persist.
-The notification mechanism is not specified by this decision.
+Callers can detect pending newer credential state and retrieve the latest
+snapshot; multiple changes may be coalesced rather than individually
+notified. The notification mechanism is not specified by this decision.
 
 **Approved slice (2026-12-03):** A refresh started for earlier credentials
 must not modify replacement credentials installed before that refresh completes.
@@ -82,10 +84,10 @@ updates whichever credentials are current when its response is applied, so it
 can modify replacement credentials. These approvals do not authorize a runtime
 change.
 
-**Open:** How are concurrent refreshes coordinated? Which changes trigger notification,
-and what are the delivery, failure and concurrency guarantees? What file and
-error guarantees apply across platforms? Refresh-token rotation semantics are
-not decided here.
+**Open:** How are concurrent refreshes coordinated? Which changes trigger
+notification, and what are the acknowledgement, delivery, failure, crash
+durability and concurrency guarantees? What file and error guarantees apply
+across platforms? Refresh-token rotation semantics are not decided here.
 
 ## Dependencies
 
@@ -118,6 +120,9 @@ Approved scope, not yet verified:
   after replacement with B, but cannot silently proceed as B.
 - CLIENT-002: A caller can detect a credential update caused by a request and
   obtain the updated state for its own persistence policy.
+- CLIENT-002: If credentials change twice before the caller persists them, it
+  can detect pending newer state and retrieve the latest snapshot without
+  requiring a separate notification for each intermediate change.
 - CLIENT-002: When a refresh for account A completes after account B's
   credentials are installed, account B's credentials remain unchanged by it.
 
@@ -136,11 +141,12 @@ copying is a possible implementation, not a contractual mechanism. The owner
 also approved support for concurrent ordinary API and download operations on
 one unchanged configured client. The owner approved allowing callers to detect
 credential changes, including access-token refresh, while retaining application
-ownership of storage and persistence timing. The owner also approved protecting
-replacement credentials from an earlier refresh, and allowing in-flight
-operations to finish for their original account without switching accounts.
-Other concurrent actions, waiting on replacement, refresh coordination,
-notification details, storage behavior, and `nil` remain open.
+ownership of storage and persistence timing. The owner approved detecting
+pending latest state with intermediate changes allowed to coalesce. The owner
+also approved protecting replacement credentials from an earlier refresh, and
+allowing in-flight operations to finish for their original account without
+switching accounts. Other concurrent actions, waiting on replacement, refresh
+coordination, notification details, storage behavior, and `nil` remain open.
 
 ## Verification
 
