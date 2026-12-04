@@ -34,13 +34,20 @@ do not change the supplied value. A caller changes the client's credentials by
 setting them again; `GetCredentials` supplies a snapshot of current state.
 This specifies observable ownership, not a required implementation mechanism.
 
-**Current mismatch:** `SetCredentials` retains the supplied pointer, so the
-two ownership guarantees above do not currently hold. This approval does not
-authorize a runtime change.
+**Approved slice (2026-12-03):** Ordinary API and download operations for the
+same account on one configured client are supported concurrently without
+corrupting client state. This scenario assumes the caller does not change client
+configuration during those operations. It does not decide concurrent credential
+replacement or reconfiguration, exact refresh coordination, cancellation
+interactions, or the behavior of externally supplied HTTP transports.
 
-**Open:** Which operations can run concurrently on one client, including
-replacing credentials or marketplace configuration? What must a caller avoid
-mutating during a call? `nil` behavior is not covered by this approval.
+**Current mismatch:** `SetCredentials` retains the supplied pointer, so the
+two ownership guarantees above do not currently hold. Concurrency support is
+not yet verified. Neither approval authorizes a runtime change.
+
+**Open:** Which other operations can run concurrently, including replacing
+credentials or marketplace configuration? What must a caller avoid mutating
+during a call? `nil` behavior is not covered by these approvals.
 
 ### CLIENT-002: Refresh And Persistence
 
@@ -81,11 +88,13 @@ Approved scope, not yet verified:
   and the client's credentials remain unchanged.
 - CLIENT-001: A client update leaves the original supplied value unchanged,
   while a subsequent `GetCredentials` returns a snapshot of current state.
+- CLIENT-001: Concurrent ordinary API and download operations on an otherwise
+  unchanged configured client leave its state uncorrupted.
 
 Proposed for review, not yet approved:
 
-- CLIENT-001/002: Concurrent requests and credential changes follow a defined safety rule;
-  refresh errors remain visible to callers.
+- CLIENT-001/002: Concurrent credential changes follow a defined safety rule;
+  refresh coordination and errors remain visible to callers as agreed.
 - CLIENT-002: Credential persistence failures are reported, and the caller can establish
   when it needs to save refreshed state.
 
@@ -93,13 +102,16 @@ Proposed for review, not yet approved:
 
 On 2026-12-03 the owner approved the CLIENT-001 caller-visible ownership slice
 above. The rationale is independent ownership of caller input and client state;
-copying is a possible implementation, not a contractual mechanism. Concurrency,
-refresh timing and notification, persistence, and `nil` behavior remain open.
+copying is a possible implementation, not a contractual mechanism. The owner
+also approved support for concurrent ordinary API and download operations on
+one unchanged configured client. Other concurrent actions, refresh coordination
+and notification, persistence, and `nil` behavior remain open.
 
 ## Verification
 
 Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
-concurrency or persistence contract. The approved slice is not implemented or
-verified; the referenced tests do not establish its two-way independence.
+concurrency or persistence contract. The approved ownership slice is not
+implemented; neither approved slice is verified. The referenced tests do not
+establish two-way input independence or the approved concurrent-use scenario.
 No tests were run for this documentation decision.

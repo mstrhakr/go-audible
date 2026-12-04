@@ -14,7 +14,7 @@ and approval does not prove that the implementation satisfies it.
 
 | Contract | Owns | Status |
 | --- | --- | --- |
-| [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft; CLIENT-001 ownership slice approved |
+| [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft; CLIENT-001 ownership and concurrent-use slices approved |
 | [LIB](library.md) | Library retrieval, pagination and book identifiers | Draft foundation |
 | [DL](downloads.md) | License information and download writer lifecycle | Draft foundation |
 | [AUTH](authentication.md) | Sign-in inputs, registration profiles and deregistration | Draft extraction |
