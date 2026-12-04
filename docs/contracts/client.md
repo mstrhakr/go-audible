@@ -47,6 +47,11 @@ the operation may finish for A but must not silently switch to B. The caller can
 cancel its context. This does not guarantee success, determine whether
 replacement waits for earlier operations, or define unrelated reconfiguration.
 
+**Approved slice (2026-12-03):** An application can use separate client
+instances concurrently for separate accounts, with independent credential state.
+The application owns credential storage, library merging and account selection.
+This does not prevent credential replacement or rule out a future optional helper.
+
 **Current mismatch:** `SetCredentials` retains the supplied pointer, so the
 input-independence guarantees do not currently hold. Concurrency support is
 not yet verified, nor is the in-flight account-identity guarantee. These
@@ -123,6 +128,8 @@ Approved scope, not yet verified:
   unchanged configured client leave its state uncorrupted.
 - CLIENT-001: An in-flight operation started for account A can finish for A
   after replacement with B, but cannot silently proceed as B.
+- CLIENT-001: Separate clients for accounts A and B can be used concurrently
+  without credential updates in one changing the other's credential state.
 - CLIENT-002: A caller can detect a credential update caused by a request and
   obtain the updated state for its own persistence policy.
 - CLIENT-002: If credentials change twice before the caller persists them, it
@@ -153,8 +160,11 @@ pending latest state with intermediate changes allowed to coalesce, and
 preserving a newer pending change when an older saved snapshot is acknowledged.
 The owner also approved protecting replacement credentials from an earlier
 refresh, and allowing in-flight operations to finish for their original account
-without switching accounts. Other concurrent actions, waiting on replacement,
-refresh coordination, notification details, storage behavior, and `nil` remain open.
+without switching accounts. For multiple accounts, the owner approved separate
+concurrently usable clients with independent credentials, leaving storage,
+merging and account selection to the application. Other concurrent actions,
+waiting on replacement, refresh coordination, notification details, storage
+behavior, and `nil` remain open.
 
 ## Verification
 
@@ -162,8 +172,9 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The six approved slices are not verified.
+can affect replacement credentials. The seven approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
-in-flight account-identity guarantee or safe acknowledgement of an older snapshot.
+in-flight account-identity guarantee, safe acknowledgement of an older snapshot,
+or concurrent isolation across independently managed account clients.
 No tests were run for this documentation decision.

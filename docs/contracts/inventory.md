@@ -15,7 +15,7 @@ pass. This counts documents and review units, not completeness.
 
 | Owner | Inspected surfaces | Evidence and definition gaps |
 | --- | --- | --- |
-| [CLIENT-001/002](client.md#requirements) | Client construction, credential get/set/JSON/files, expiry and refresh | Input independence, concurrent ordinary operations, latest-state detection, safe acknowledgement, replacement protection and in-flight identity approved but not verified; refresh coordination, replacement waiting, notification delivery and file semantics need decisions |
+| [CLIENT-001/002](client.md#requirements) | Client construction, credential get/set/JSON/files, expiry and refresh | Input independence, concurrent ordinary operations, independent account clients, latest-state detection, safe acknowledgement, replacement protection and in-flight identity approved but not verified; refresh coordination, replacement waiting, notification delivery and file semantics need decisions |
 | [LIB-001/002/003](library.md#requirements) | Paged/all/single retrieval, options, identity classification, eligibility | Completeness representation, stable ordering/termination, non-ASIN serialization need deeper review |
 | [DL-001/002/003](downloads.md#requirements) | License normalization/vouchers/URL fallback, streaming callbacks, narrow retries, idle cancellation | Malformed license outcomes, short writes/counts, cleanup/callback failures and writer blocking need deeper review |
 | [AUTH-001/002/003](authentication.md#requirements) | PKCE URL, redirect parser, iPhone/Android registration, deregistration | Pending sign-in association, response validity and concurrent auth state need decisions |
