@@ -15,7 +15,7 @@ and approval does not prove that the implementation satisfies it.
 | Contract | Owns | Status |
 | --- | --- | --- |
 | [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft; fourteen narrow slices approved |
-| [LIB](library.md) | Library retrieval, pagination and book identifiers | Draft; completeness distinction approved |
+| [LIB](library.md) | Library retrieval, pagination and book identifiers | Draft; completeness and partial-result slices approved |
 | [DL](downloads.md) | License information and download writer lifecycle | Draft foundation |
 | [AUTH](authentication.md) | Sign-in inputs, registration profiles and deregistration | Draft extraction |
 | [HTTP](transport.md) | Marketplaces, endpoint routing and request transport | Draft extraction |

@@ -1,7 +1,7 @@
 # LIB: Library Retrieval And Identifiers
 
-**Status:** Draft foundation; LIB-001 contains a narrowly approved slice.
-The rest of the contract remains unapproved.
+**Status:** Draft foundation; LIB-001 and LIB-002 contain narrowly approved
+slices. The rest of the contract remains unapproved.
 
 **Baseline:** 2026-12-03, runtime `807beb3`; see the
 [inventory](inventory.md#scope-and-evidence) for worktree and research scope.
@@ -59,6 +59,13 @@ the reported total, and guards repeated no-new-item pages and a maximum page
 count. It preserves first-seen item order. These thresholds are implementation
 observations, not approved compatibility promises.
 
+**Approved slice (2026-12-03):** If a later page fails or the caller cancels,
+all-library retrieval returns items already collected from successful pages
+alongside an error, as a partial result. The application decides whether to
+use or discard those items and how to update its own storage. This does not
+define the error's exact identity, completion thresholds or handling of a
+partially decoded failing page.
+
 **Open:** Which termination, ordering, deduplication, and partial-result
 behaviors should be stable promises? How should callers distinguish a
 confirmed complete result from a best-effort result?
@@ -93,12 +100,12 @@ Approved scope, not yet verified:
   reported gap without making the returned items unusable.
 - LIB-001: A matching or unavailable reported total is not represented as
   proof that the upstream library was fully exposed.
+- LIB-002: If a later page fails or retrieval is canceled, items from earlier
+  successful pages are returned together with an error.
 
 Proposed for review, not yet approved:
 
 - LIB-002: A short or duplicate-only page does not silently discard later results.
-- LIB-001/002: A page error or cancellation exposes any partial results according to the
-  agreed contract, without presenting them as confirmed complete.
 - LIB-003: Each supported identifier survives the agreed JSON and retrieval flows.
 - LIB-003: Metadata eligibility is distinguishable from a successful license request.
 
@@ -106,7 +113,9 @@ Proposed for review, not yet approved:
 
 On 2026-12-03 the owner approved distinguishing a known reported gap from
 uncertain completeness, while leaving returned items usable and pruning to
-the application. API shape, error behavior and identifier serialization
+the application. The owner also approved returning previously collected items
+with an error after a later page fails or cancellation occurs. API shape,
+exact error identity, handling of a failing page and identifier serialization
 remain open.
 
 ## Verification
@@ -116,4 +125,6 @@ Evidence: [library and pagination tests](../../audible_additional_test.go) and
 identifier round trips are not established by these references. The approved
 completeness slice has not been verified; the existing total enables callers
 to detect a numeric gap but does not expose a distinct completeness status.
-No tests were run for this documentation decision.
+The approved partial-result slice is consistent with the inspected
+`GetAllLibraryWithTotal` error paths, but has not been verified for all
+approved cases. No tests were run for these documentation decisions.
