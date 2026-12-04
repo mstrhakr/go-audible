@@ -124,6 +124,12 @@ other. The other may still fail because of its own context or a real refresh
 or service error. This does not decide whether refresh requests are combined
 or how individual refresh failures are reported.
 
+**Approved slice (2026-12-03):** If overlapping refreshes for the same account
+complete out of order, an older refresh result must not overwrite credentials
+already installed by a newer refresh. Avoiding overlap is one possible approach,
+not a prescribed mechanism. This does not assume refresh-token rotation or
+decide how refresh failures are reported.
+
 **Current gaps:** No credential-change notification is provided. A refresh
 updates whichever credentials are current when its response is applied, so it
 can modify replacement credentials. These approvals do not authorize a runtime
@@ -186,6 +192,8 @@ Approved scope, not yet verified:
   credentials are installed, account B's credentials remain unchanged by it.
 - CLIENT-002: Canceling one of two operations needing refresh does not by itself
   cancel the other operation.
+- CLIENT-002: An older refresh completing after a newer refresh has installed
+  credentials does not overwrite that newer installed state.
 
 Proposed for review, not yet approved:
 
@@ -219,10 +227,12 @@ without switching accounts. For multiple accounts, the owner approved separate
 concurrently usable clients with independent credentials, leaving storage,
 merging and account selection to the application. The owner also approved
 independent cancellation for two operations requiring refresh. Other concurrent
-actions, waiting on replacement, refresh coordination, notification details
-and storage behavior remain open. The owner approved local credential clearing
-blocking new authenticated operations without requiring cancellation of
-already-started operations; this is separate from remote deregistration.
+actions, waiting on replacement, other refresh coordination, notification details
+and storage behavior remain open. The owner approved preventing an older
+overlapping refresh from overwriting state installed by a newer refresh. The
+owner approved local credential clearing blocking new authenticated operations
+without requiring cancellation of already-started operations; this is separate
+from remote deregistration.
 
 ## Verification
 
@@ -230,12 +240,13 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The thirteen approved slices are not verified.
+can affect replacement credentials. The fourteen approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
 in-flight account-identity guarantee, safe acknowledgement of an older snapshot,
 concurrent isolation across independently managed account clients, or the
 approved independent-cancellation, local-clearing, failed-save and
-clear-detection scenarios, protection against a refresh after clearing, or
-snapshot and acknowledgement information sufficient for caller-managed ordering.
+clear-detection scenarios, protection against a refresh after clearing,
+out-of-order refreshes, or snapshot and acknowledgement information sufficient
+for caller-managed ordering.
 No tests were run for this documentation decision.
