@@ -68,3 +68,81 @@ pages followed by later items, total accuracy, and the exact server-side
 filtering order remains unverified. More reliable field evidence would consist
 of privacy-reviewed per-page counts and query settings across representative
 accounts, without credentials, book identifiers, titles or raw payloads.
+
+## Public Client Comparison
+
+Investigated 2026-12-03 using public source and selected issue discussions, not
+authenticated requests. These clients target an unofficial, non-public API;
+their source code shows what they send and how they interpret responses, not
+an Audible compatibility guarantee.
+
+### Provenance And Independence
+
+- Python [Audible](https://github.com/mkb79/Audible/tree/430a404796796694da437ac1832e6c0cb81e68d6)
+  and [audible-cli](https://github.com/mkb79/audible-cli/tree/274539eba80a63ddccb79a9ec4f59b2fe911e232)
+  are one ecosystem: the CLI [depends on Audible](https://github.com/mkb79/audible-cli/blob/274539eba80a63ddccb79a9ec4f59b2fe911e232/pyproject.toml#L24-L27).
+- C# [AudibleApi](https://github.com/rmcrackan/AudibleApi/tree/51b1e0465cfe171795d0c2c3feb43fa6bd79f013)
+  explicitly [credits Python Audible and audible.cr as references](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/README.md#L12-L17).
+  [Libation](https://github.com/rmcrackan/Libation/tree/678e2354af7e82686c41724658e7344dc0576ce3)
+  uses an [AudibleApi package](https://github.com/rmcrackan/Libation/blob/678e2354af7e82686c41724658e7344dc0576ce3/Source/LibationFileManager/LibationFileManager.csproj#L7-L10);
+  the inspected SDK revision is not asserted to be that package's exact source.
+  go-audible's registration code also credits the Python implementation.
+  Similar requests across these projects are therefore not independent
+  discoveries, although the implementations and reports provide useful context.
+- The separately maintained [jvatic downloader](https://github.com/jvatic/audible-downloader/blob/80bf161617ed95a85582e8712e9c78ee20754d72/audible/library.go#L104-L140)
+  follows links in the Audible website's HTML library, not the mobile
+  `/1.0/library` API. Its pagination cannot establish behavior for that API.
+
+### Findings And Limits
+
+- **Library requests and totals:** The Python CLI reads the `Total-Count`
+  header and starts at page 1, calculating the number of pages from that
+  count and the requested page size; it fetches remaining pages concurrently.
+  [Source](https://github.com/mkb79/audible-cli/blob/274539eba80a63ddccb79a9ec4f59b2fe911e232/src/audible_cli/models.py#L651-L702).
+  C# AudibleApi also starts at page 1 and schedules pages based on the
+  header-derived count; it yields nonempty completed pages and does not
+  stop scheduling solely because one page is short.
+  [Source](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Api.Library.cs#L398-L505).
+  Neither strategy demonstrates that a short page was actually followed by
+  items, nor proves the count or page-size arithmetic is reliable.
+- **Reported limits and anomalies:** A CLI maintainer
+  [described a 1000-entry maximum](https://github.com/mkb79/audible-cli/issues/50#issuecomment-1010661010)
+  after a user reported a library cut off at 1000. This supports investigating
+  pagination but is not a controlled, current, marketplace-wide limit.
+  An AudibleApi source comment
+  [reports odd behavior around page 400](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Api.Library.cs#L466-L480);
+  the comment provides no raw exchange or general explanation.
+  A Libation user [reported a large missing date range](https://github.com/rmcrackan/Libation/issues/1289)
+  and later [copied an existing database as a workaround](https://github.com/rmcrackan/Libation/issues/1289#issuecomment-3033919573).
+  The cause was not established; neither report proves short-page termination,
+  a fixed server cap, or a filtering order.
+- **Authentication:** Python
+  [registration](https://github.com/mkb79/Audible/blob/430a404796796694da437ac1832e6c0cb81e68d6/src/audible/register.py#L36-L70)
+  and C# [registration](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Authorization/OAuth2.cs#L35-L93)
+  use device metadata, an authorization code and verifier, and request bearer
+  and device-related token types. Their refresh requests use the same
+  source-token and requested-token fields:
+  [Python](https://github.com/mkb79/Audible/blob/430a404796796694da437ac1832e6c0cb81e68d6/src/audible/auth.py#L43-L62),
+  [C#](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Authorization/Authorize.cs#L116-L156).
+  This supports the interoperability of those request shapes, subject to
+  shared ancestry and device/marketplace variation; it does not establish
+  exact token lifetimes or SDK concurrency guarantees.
+- **Refresh ownership:** Python's authenticator
+  [coordinates ordinary concurrent refreshes](https://github.com/mkb79/Audible/blob/430a404796796694da437ac1832e6c0cb81e68d6/src/audible/auth.py#L898-L942).
+  This is client policy, not a server requirement, and does not by itself
+  establish safe credential replacement, cancellation, or persistence semantics.
+  Existing [CLIENT approvals](client.md#client-002-refresh-and-persistence)
+  remain independently scoped.
+- **Licenses and downloading:** Python CLI
+  [requests a content license and handles denial and missing download URLs](https://github.com/mkb79/audible-cli/blob/274539eba80a63ddccb79a9ec4f59b2fe911e232/src/audible_cli/models.py#L366-L450);
+  C# [requests a license and includes a legacy fallback](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Api.Download.cs#L132-L203)
+  and [distinguishes denial](https://github.com/rmcrackan/AudibleApi/blob/51b1e0465cfe171795d0c2c3feb43fa6bd79f013/AudibleApi/Api.Download.cs#L301-L310).
+  Request options and error/fallback policies differ. The Python downloader
+  also [checks status, media type and downloaded size](https://github.com/mkb79/audible-cli/blob/274539eba80a63ddccb79a9ec4f59b2fe911e232/src/audible_cli/downloader.py#L185-L285),
+  but those checks are client choices, not proof of universal server behavior.
+  These observations are relevant to [DL-001 and DL-002](downloads.md),
+  not approvals to copy fallback, retry or storage policy.
+
+This targeted comparison is not exhaustive and does not establish official
+protocol documentation, universal limits, total accuracy, termination safety,
+or behavior across devices and markets. The short-page decision remains open.

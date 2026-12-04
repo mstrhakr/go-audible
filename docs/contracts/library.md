@@ -80,8 +80,11 @@ confirmed complete result from a best-effort result?
 pages followed by later items, but the SDK regression uses synthetic responses.
 No raw live page-by-page capture was found in the targeted investigation; the
 claimed server-side filtering order remains unverified. The owner has not yet
-approved the short-page scenario. See the
-[source register](sources.md#library-pagination-evidence).
+approved the short-page scenario. Other public clients schedule pages from a
+reported total rather than treating a short page as terminal, but their code
+does not establish that later items follow a short page or that the total is
+accurate. See the
+[source register](sources.md#public-client-comparison).
 
 ### LIB-003: Book Identifiers And Eligibility
 
