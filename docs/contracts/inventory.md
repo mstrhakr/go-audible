@@ -9,14 +9,14 @@ worktree pass with adaptations of the established workflow; see
 [source provenance](sources.md#workflow-provenance). No runtime files changed.
 
 Ten provisional behavioral owners cover 24 requirement IDs: ten draft owner
-documents, two partially approved requirements (CLIENT-001/002), zero fully approved
+documents, three partially approved requirements (CLIENT-001/002 and LIB-001), zero fully approved
 requirements and zero requirements claimed as behaviorally verified by this
 pass. This counts documents and review units, not completeness.
 
 | Owner | Inspected surfaces | Evidence and definition gaps |
 | --- | --- | --- |
 | [CLIENT-001/002](client.md#requirements) | Client construction, credential get/set/JSON/files, expiry and refresh | Input independence, concurrent operations, account isolation, latest-state detection, acknowledgements, caller-managed save ordering, stale/out-of-order refresh protection, in-flight identity, independent cancellation and detectable clearing approved but not verified; other refresh coordination, replacement waiting, notification delivery and file semantics need decisions |
-| [LIB-001/002/003](library.md#requirements) | Paged/all/single retrieval, options, identity classification, eligibility | Completeness representation, stable ordering/termination, non-ASIN serialization need deeper review |
+| [LIB-001/002/003](library.md#requirements) | Paged/all/single retrieval, options, identity classification, eligibility | Known-gap versus uncertain completeness distinction approved but not verified; representation, stable ordering/termination and non-ASIN serialization need review |
 | [DL-001/002/003](downloads.md#requirements) | License normalization/vouchers/URL fallback, streaming callbacks, narrow retries, idle cancellation | Malformed license outcomes, short writes/counts, cleanup/callback failures and writer blocking need deeper review |
 | [AUTH-001/002/003](authentication.md#requirements) | PKCE URL, redirect parser, iPhone/Android registration, deregistration | Pending sign-in association, response validity and concurrent auth state need decisions |
 | [HTTP-001/002](transport.md#requirements) | Marketplace helpers, overrides, signed API and CDN client construction | Per-path routing, redirect policy, supplied-client semantics, limits and supported regions need decisions |

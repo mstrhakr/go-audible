@@ -1,6 +1,7 @@
 # LIB: Library Retrieval And Identifiers
 
-**Status:** Draft foundation; no requirement or proposed case is approved.
+**Status:** Draft foundation; LIB-001 contains a narrowly approved slice.
+The rest of the contract remains unapproved.
 
 **Baseline:** 2026-12-03, runtime `807beb3`; see the
 [inventory](inventory.md#scope-and-evidence) for worktree and research scope.
@@ -32,9 +33,18 @@ at page 1 with 50 items per page; other options are forwarded. `GetBook` uses
 response groups rather than the pagination options. See `GetLibrary`,
 `GetBook`, and `GetAllLibraryWithTotal` in the implementation.
 
-**Open:** What completeness information should callers receive beyond the
-reported total and error? Which option and cancellation behaviors should be
-stable guarantees?
+**Approved slice (2026-12-03):** Consumers can distinguish a known gap between
+the reported total and returned items from a result whose completeness cannot
+be proven, while keeping returned items usable. A matching reported total does
+not by itself prove Audible exposed every item. The application decides whether
+to prune or otherwise act on the result.
+
+This decision does not prescribe an API shape, require treating a gap as an
+error, or establish that a reported gap proves specific items were omitted.
+Audible response groups and filters can affect the count.
+
+**Open:** Which option and cancellation behaviors should be stable guarantees?
+What additional completeness evidence, if any, can the SDK provide?
 
 ### LIB-002: Pagination And Partial Results
 
@@ -77,6 +87,13 @@ no dependency on an Audplexus database or pruning rule is introduced.
 
 ## Acceptance Cases
 
+Approved scope, not yet verified:
+
+- LIB-001: A result reporting more items than returned exposes that known
+  reported gap without making the returned items unusable.
+- LIB-001: A matching or unavailable reported total is not represented as
+  proof that the upstream library was fully exposed.
+
 Proposed for review, not yet approved:
 
 - LIB-002: A short or duplicate-only page does not silently discard later results.
@@ -87,12 +104,16 @@ Proposed for review, not yet approved:
 
 ## Decisions
 
-No library-specific owner decisions recorded. Completeness representation and
-identifier serialization remain open.
+On 2026-12-03 the owner approved distinguishing a known reported gap from
+uncertain completeness, while leaving returned items usable and pruning to
+the application. API shape, error behavior and identifier serialization
+remain open.
 
 ## Verification
 
 Evidence: [library and pagination tests](../../audible_additional_test.go) and
 [book tests](../../audible_test.go). Real Audible response behavior and all
-identifier round trips are not established by these references. No tests were
-run as evidence for this draft.
+identifier round trips are not established by these references. The approved
+completeness slice has not been verified; the existing total enables callers
+to detect a numeric gap but does not expose a distinct completeness status.
+No tests were run for this documentation decision.
