@@ -76,6 +76,13 @@ The exact repetition threshold is not fixed by this decision.
 behaviors should be stable promises? How should callers distinguish a
 confirmed complete result from a best-effort result?
 
+**Short-page evidence:** A historical Audplexus fix describes short nonempty
+pages followed by later items, but the SDK regression uses synthetic responses.
+No raw live page-by-page capture was found in the targeted investigation; the
+claimed server-side filtering order remains unverified. The owner has not yet
+approved the short-page scenario. See the
+[source register](sources.md#library-pagination-evidence).
+
 ### LIB-003: Book Identifiers And Eligibility
 
 **Observed:** `BestID` chooses an available identifier; `Downloadable` uses
