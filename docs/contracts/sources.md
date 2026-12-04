@@ -145,4 +145,5 @@ an Audible compatibility guarantee.
 
 This targeted comparison is not exhaustive and does not establish official
 protocol documentation, universal limits, total accuracy, termination safety,
-or behavior across devices and markets. The short-page decision remains open.
+or behavior across devices and markets. The owner subsequently approved a
+narrow short-page behavior; see [LIB-002](library.md#lib-002-pagination-and-partial-results).

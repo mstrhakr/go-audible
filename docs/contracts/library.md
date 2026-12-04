@@ -72,6 +72,12 @@ pages persist without progress, retrieval stops with an error and previously
 collected items rather than looping indefinitely or reporting completeness.
 The exact repetition threshold is not fixed by this decision.
 
+**Approved slice (2026-12-04):** A short nonempty page alone does not end
+all-library retrieval. If no other applicable stopping condition is met,
+retrieval continues to the next page. This does not decide the other stopping
+conditions, establish that Audible returns later items, or verify implementation
+compliance.
+
 **Open:** Which termination, ordering, deduplication, and partial-result
 behaviors should be stable promises? How should callers distinguish a
 confirmed complete result from a best-effort result?
@@ -79,9 +85,9 @@ confirmed complete result from a best-effort result?
 **Short-page evidence:** A historical Audplexus fix describes short nonempty
 pages followed by later items, but the SDK regression uses synthetic responses.
 No raw live page-by-page capture was found in the targeted investigation; the
-claimed server-side filtering order remains unverified. The owner has not yet
-approved the short-page scenario. Other public clients schedule pages from a
-reported total rather than treating a short page as terminal, but their code
+claimed server-side filtering order remains unverified. Other public clients
+schedule pages from a reported total rather than treating a short page as
+terminal, but their code
 does not establish that later items follow a short page or that the total is
 accurate. See the
 [source register](sources.md#public-client-comparison).
