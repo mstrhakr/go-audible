@@ -106,6 +106,13 @@ clearing must not restore credentials or replace the pending cleared state.
 The earlier operation may still finish under CLIENT-001's original-account
 rule; its exact error and cancellation behavior remain undecided.
 
+**Approved slice (2026-12-03):** The application is responsible for ordering
+or conditionally writing its own credential storage to prevent an older save
+from overwriting a newer one. SDK change tracking must provide enough snapshot
+and acknowledgement information to avoid losing the newer pending state; it
+does not control the order of writes the SDK does not perform. An optional
+SDK-managed persistence facility is not ruled out.
+
 **Approved slice (2026-12-03):** A refresh started for earlier credentials
 must not modify replacement credentials installed before that refresh completes.
 This does not determine whether the earlier request completes, is canceled,
@@ -173,6 +180,8 @@ Approved scope, not yet verified:
   for the application to handle in its own storage.
 - CLIENT-002: A refresh completing after local clearing cannot restore
   credentials or replace the pending cleared state.
+- CLIENT-002: The caller can distinguish an older saved snapshot from a newer
+  pending state and is responsible for preventing stale external writes.
 - CLIENT-002: When a refresh for account A completes after account B's
   credentials are installed, account B's credentials remain unchanged by it.
 - CLIENT-002: Canceling one of two operations needing refresh does not by itself
@@ -202,6 +211,8 @@ The owner approved detecting local clearing as pending no-credentials state,
 without the SDK deleting application data or remotely deregistering the device.
 The owner approved preventing a refresh started before clearing from restoring
 credentials or replacing that pending cleared state.
+The owner assigned ordering of application-owned credential writes to the
+application, using SDK change tracking to avoid losing newer pending state.
 The owner also approved protecting replacement credentials from an earlier
 refresh, and allowing in-flight operations to finish for their original account
 without switching accounts. For multiple accounts, the owner approved separate
@@ -219,11 +230,12 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The twelve approved slices are not verified.
+can affect replacement credentials. The thirteen approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
 in-flight account-identity guarantee, safe acknowledgement of an older snapshot,
 concurrent isolation across independently managed account clients, or the
 approved independent-cancellation, local-clearing, failed-save and
-clear-detection scenarios, or protection against a refresh after clearing.
+clear-detection scenarios, protection against a refresh after clearing, or
+snapshot and acknowledgement information sufficient for caller-managed ordering.
 No tests were run for this documentation decision.
