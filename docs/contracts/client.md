@@ -1,7 +1,7 @@
 # CLIENT: Client Credentials
 
-**Status:** Draft foundation; CLIENT-001 contains a narrowly approved slice.
-The rest of the contract remains unapproved.
+**Status:** Draft foundation; CLIENT-001 and CLIENT-002 contain narrowly
+approved slices. The rest of the contract remains unapproved.
 
 **Baseline:** 2026-12-03, runtime `807beb3`; see the
 [inventory](inventory.md#scope-and-evidence) for worktree and research scope.
@@ -59,9 +59,19 @@ file; this does not change an existing file's permissions. See
 [request implementation](../../library.go), and
 [credential file issue](https://github.com/mstrhakr/go-audible/issues/11).
 
+**Approved slice (2026-12-03):** Callers can detect when client credential
+state changes, including when a request refreshes an access token. The
+application remains responsible for its own storage and when to persist.
+The notification mechanism is not specified by this decision.
+
+**Current gap:** No credential-change notification is provided. Callers can
+retrieve a snapshot but cannot rely on a change signal. This approval does
+not authorize a runtime change.
+
 **Open:** How should concurrent refreshes and credential replacement interact?
-How can callers know when state has changed and needs persistence? What file
-and error guarantees should apply across platforms?
+Which changes trigger notification, and what are the delivery, failure and
+concurrency guarantees? What file and error guarantees apply across platforms?
+Refresh-token rotation semantics are not decided here.
 
 ## Dependencies
 
@@ -90,13 +100,15 @@ Approved scope, not yet verified:
   while a subsequent `GetCredentials` returns a snapshot of current state.
 - CLIENT-001: Concurrent ordinary API and download operations on an otherwise
   unchanged configured client leave its state uncorrupted.
+- CLIENT-002: A caller can detect a credential update caused by a request and
+  obtain the updated state for its own persistence policy.
 
 Proposed for review, not yet approved:
 
 - CLIENT-001/002: Concurrent credential changes follow a defined safety rule;
   refresh coordination and errors remain visible to callers as agreed.
-- CLIENT-002: Credential persistence failures are reported, and the caller can establish
-  when it needs to save refreshed state.
+- CLIENT-002: Credential persistence failures are reported according to the
+  eventual storage and notification contracts.
 
 ## Decisions
 
@@ -104,14 +116,17 @@ On 2026-12-03 the owner approved the CLIENT-001 caller-visible ownership slice
 above. The rationale is independent ownership of caller input and client state;
 copying is a possible implementation, not a contractual mechanism. The owner
 also approved support for concurrent ordinary API and download operations on
-one unchanged configured client. Other concurrent actions, refresh coordination
-and notification, persistence, and `nil` behavior remain open.
+one unchanged configured client. The owner approved allowing callers to detect
+credential changes, including access-token refresh, while retaining application
+ownership of storage and persistence timing. Other concurrent actions, refresh
+coordination, notification details, storage behavior, and `nil` remain open.
 
 ## Verification
 
 Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
-implemented; neither approved slice is verified. The referenced tests do not
-establish two-way input independence or the approved concurrent-use scenario.
+implemented and credential-change notification is absent; the three approved
+slices are not verified. The referenced tests do not establish two-way input
+independence, the approved concurrent-use scenario or update notification.
 No tests were run for this documentation decision.
