@@ -52,6 +52,12 @@ instances concurrently for separate accounts, with independent credential state.
 The application owns credential storage, library merging and account selection.
 This does not prevent credential replacement or rule out a future optional helper.
 
+**Approved slice (2026-12-03):** Clearing credentials locally prevents new
+authenticated operations from starting. An operation already started may
+finish under its original account; callers may cancel their contexts. Clearing
+locally is not remote device deregistration and cannot undo a request Audible
+has already received.
+
 **Current mismatch:** `SetCredentials` retains the supplied pointer, so the
 input-independence guarantees do not currently hold. Concurrency support is
 not yet verified, nor is the in-flight account-identity guarantee. These
@@ -59,8 +65,8 @@ approvals do not authorize a runtime change.
 
 **Open:** What other concurrency and reconfiguration behaviors apply, including
 marketplace changes? Must credential replacement wait for earlier operations?
-What must a caller avoid mutating during a call? `nil` behavior is not covered
-by these approvals.
+What must a caller avoid mutating during a call? Other `nil` input behaviors
+are not covered by these approvals.
 
 ### CLIENT-002: Refresh And Persistence
 
@@ -136,6 +142,8 @@ Approved scope, not yet verified:
   after replacement with B, but cannot silently proceed as B.
 - CLIENT-001: Separate clients for accounts A and B can be used concurrently
   without credential updates in one changing the other's credential state.
+- CLIENT-001: After local credential clearing, new authenticated operations
+  cannot start; an earlier operation may still finish for its original account.
 - CLIENT-002: A caller can detect a credential update caused by a request and
   obtain the updated state for its own persistence policy.
 - CLIENT-002: If credentials change twice before the caller persists them, it
@@ -172,8 +180,10 @@ without switching accounts. For multiple accounts, the owner approved separate
 concurrently usable clients with independent credentials, leaving storage,
 merging and account selection to the application. The owner also approved
 independent cancellation for two operations requiring refresh. Other concurrent
-actions, waiting on replacement, refresh coordination, notification details,
-storage behavior, and `nil` remain open.
+actions, waiting on replacement, refresh coordination, notification details
+and storage behavior remain open. The owner approved local credential clearing
+blocking new authenticated operations without requiring cancellation of
+already-started operations; this is separate from remote deregistration.
 
 ## Verification
 
@@ -181,10 +191,10 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The eight approved slices are not verified.
+can affect replacement credentials. The nine approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
 in-flight account-identity guarantee, safe acknowledgement of an older snapshot,
 concurrent isolation across independently managed account clients, or the
-approved independent-cancellation scenario.
+approved independent-cancellation and local-clearing scenarios.
 No tests were run for this documentation decision.
