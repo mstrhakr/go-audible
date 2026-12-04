@@ -8,14 +8,14 @@ initially in `d34a523`. Those provisional skills were replaced during this
 worktree pass with adaptations of the established workflow; see
 [source provenance](sources.md#workflow-provenance). No runtime files changed.
 
-Ten provisional behavioral owners cover 24 draft requirement IDs: ten draft
-owner documents, zero approved requirements and zero requirements claimed as
-behaviorally verified by this pass. This counts documents and review units,
-not completeness.
+Ten provisional behavioral owners cover 24 requirement IDs: ten draft owner
+documents, one partially approved requirement (CLIENT-001), zero fully approved
+requirements and zero requirements claimed as behaviorally verified by this
+pass. This counts documents and review units, not completeness.
 
 | Owner | Inspected surfaces | Evidence and definition gaps |
 | --- | --- | --- |
-| [CLIENT-001/002](client.md#requirements) | Client construction, credential get/set/JSON/files, expiry and refresh | Input aliasing, concurrent refresh/replacement, persistence notification and safe file semantics need decisions |
+| [CLIENT-001/002](client.md#requirements) | Client construction, credential get/set/JSON/files, expiry and refresh | CLIENT-001 input independence approved but not implemented; concurrent refresh/replacement, persistence notification and safe file semantics need decisions |
 | [LIB-001/002/003](library.md#requirements) | Paged/all/single retrieval, options, identity classification, eligibility | Completeness representation, stable ordering/termination, non-ASIN serialization need deeper review |
 | [DL-001/002/003](downloads.md#requirements) | License normalization/vouchers/URL fallback, streaming callbacks, narrow retries, idle cancellation | Malformed license outcomes, short writes/counts, cleanup/callback failures and writer blocking need deeper review |
 | [AUTH-001/002/003](authentication.md#requirements) | PKCE URL, redirect parser, iPhone/Android registration, deregistration | Pending sign-in association, response validity and concurrent auth state need decisions |

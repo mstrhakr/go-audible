@@ -1,6 +1,7 @@
 # CLIENT: Client Credentials
 
-**Status:** Draft foundation; no requirement or proposed case is approved.
+**Status:** Draft foundation; CLIENT-001 contains a narrowly approved slice.
+The rest of the contract remains unapproved.
 
 **Baseline:** 2026-12-03, runtime `807beb3`; see the
 [inventory](inventory.md#scope-and-evidence) for worktree and research scope.
@@ -27,9 +28,19 @@ compatibility guarantees.
 provided pointer. Credential fields include tokens and private key material.
 See [client implementation](../../audible.go).
 
-**Open:** Should setting credentials copy the input? Which operations can run
-concurrently on one client, including replacing credentials or marketplace
-configuration? What must a caller avoid mutating?
+**Approved slice (2026-12-03):** After `SetCredentials` returns, changes to
+the supplied value do not change the client's credentials, and client updates
+do not change the supplied value. A caller changes the client's credentials by
+setting them again; `GetCredentials` supplies a snapshot of current state.
+This specifies observable ownership, not a required implementation mechanism.
+
+**Current mismatch:** `SetCredentials` retains the supplied pointer, so the
+two ownership guarantees above do not currently hold. This approval does not
+authorize a runtime change.
+
+**Open:** Which operations can run concurrently on one client, including
+replacing credentials or marketplace configuration? What must a caller avoid
+mutating during a call? `nil` behavior is not covered by this approval.
 
 ### CLIENT-002: Refresh And Persistence
 
@@ -64,9 +75,15 @@ and account policy; the file helpers do not automatically use
 
 ## Acceptance Cases
 
+Approved scope, not yet verified:
+
+- CLIENT-001: After setting credentials, a caller changes its original value
+  and the client's credentials remain unchanged.
+- CLIENT-001: A client update leaves the original supplied value unchanged,
+  while a subsequent `GetCredentials` returns a snapshot of current state.
+
 Proposed for review, not yet approved:
 
-- CLIENT-001: Setting and retrieving credentials has an explicit, tested ownership rule.
 - CLIENT-001/002: Concurrent requests and credential changes follow a defined safety rule;
   refresh errors remain visible to callers.
 - CLIENT-002: Credential persistence failures are reported, and the caller can establish
@@ -74,12 +91,15 @@ Proposed for review, not yet approved:
 
 ## Decisions
 
-No client-specific owner decisions recorded. Copying inputs, synchronization,
-refresh notifications, and storage mechanisms remain open.
+On 2026-12-03 the owner approved the CLIENT-001 caller-visible ownership slice
+above. The rationale is independent ownership of caller input and client state;
+copying is a possible implementation, not a contractual mechanism. Concurrency,
+refresh timing and notification, persistence, and `nil` behavior remain open.
 
 ## Verification
 
 Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
-concurrency or persistence contract. No tests were run as evidence for this
-draft; verification and owner approval remain separate.
+concurrency or persistence contract. The approved slice is not implemented or
+verified; the referenced tests do not establish its two-way independence.
+No tests were run for this documentation decision.

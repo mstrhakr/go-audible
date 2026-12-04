@@ -4,8 +4,9 @@ These documents are the working source for go-audible's observable behavior
 and ownership boundaries. They support review and testing; they do not replace
 exported Go documentation or tests.
 
-All contracts below are **drafts**. Observations describe the implementation
-at the time of writing, not approved guarantees. Open questions and proposed
+All contracts below are **drafts**; individually approved slices are identified
+in their owning documents. Observations describe the implementation at the time
+of writing, not necessarily approved guarantees. Open questions and proposed
 acceptance cases are not promises. A passing test does not approve a contract,
 and approval does not prove that the implementation satisfies it.
 
@@ -13,7 +14,7 @@ and approval does not prove that the implementation satisfies it.
 
 | Contract | Owns | Status |
 | --- | --- | --- |
-| [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft foundation |
+| [CLIENT](client.md) | Client credential state, refresh and persistence boundaries | Draft; CLIENT-001 ownership slice approved |
 | [LIB](library.md) | Library retrieval, pagination and book identifiers | Draft foundation |
 | [DL](downloads.md) | License information and download writer lifecycle | Draft foundation |
 | [AUTH](authentication.md) | Sign-in inputs, registration profiles and deregistration | Draft extraction |
@@ -27,8 +28,8 @@ and approval does not prove that the implementation satisfies it.
 The [discovery inventory](inventory.md) maps inspected surfaces, definition
 priorities and remaining gaps. This is a first breadth pass, not an exhaustive
 specification or a percentage estimate of completeness. All ten owners and
-their 24 requirement IDs remain drafts; no whole-contract approvals or
-fulfillment claims are made.
+their 24 requirement IDs remain draft or partially approved; no whole-contract
+approvals or fulfillment claims are made.
 
 ## Repository Skills
 
