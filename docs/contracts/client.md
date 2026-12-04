@@ -37,17 +37,25 @@ This specifies observable ownership, not a required implementation mechanism.
 **Approved slice (2026-12-03):** Ordinary API and download operations for the
 same account on one configured client are supported concurrently without
 corrupting client state. This scenario assumes the caller does not change client
-configuration during those operations. It does not decide concurrent credential
-replacement or reconfiguration, exact refresh coordination, cancellation
-interactions, or the behavior of externally supplied HTTP transports.
+configuration during those operations. This slice alone does not decide
+concurrent credential replacement or reconfiguration, exact refresh coordination,
+cancellation interactions, or the behavior of externally supplied HTTP transports.
+
+**Approved slice (2026-12-03):** If an operation starts for account A and the
+caller replaces the client's credentials with account B's while it is in flight,
+the operation may finish for A but must not silently switch to B. The caller can
+cancel its context. This does not guarantee success, determine whether
+replacement waits for earlier operations, or define unrelated reconfiguration.
 
 **Current mismatch:** `SetCredentials` retains the supplied pointer, so the
-two ownership guarantees above do not currently hold. Concurrency support is
-not yet verified. Neither approval authorizes a runtime change.
+input-independence guarantees do not currently hold. Concurrency support is
+not yet verified, nor is the in-flight account-identity guarantee. These
+approvals do not authorize a runtime change.
 
-**Open:** Which other operations can run concurrently, including replacing
-credentials or marketplace configuration? What must a caller avoid mutating
-during a call? `nil` behavior is not covered by these approvals.
+**Open:** What other concurrency and reconfiguration behaviors apply, including
+marketplace changes? Must credential replacement wait for earlier operations?
+What must a caller avoid mutating during a call? `nil` behavior is not covered
+by these approvals.
 
 ### CLIENT-002: Refresh And Persistence
 
@@ -74,8 +82,7 @@ updates whichever credentials are current when its response is applied, so it
 can modify replacement credentials. These approvals do not authorize a runtime
 change.
 
-**Open:** What happens to earlier requests when credentials are replaced, and
-how are concurrent refreshes coordinated? Which changes trigger notification,
+**Open:** How are concurrent refreshes coordinated? Which changes trigger notification,
 and what are the delivery, failure and concurrency guarantees? What file and
 error guarantees apply across platforms? Refresh-token rotation semantics are
 not decided here.
@@ -107,6 +114,8 @@ Approved scope, not yet verified:
   while a subsequent `GetCredentials` returns a snapshot of current state.
 - CLIENT-001: Concurrent ordinary API and download operations on an otherwise
   unchanged configured client leave its state uncorrupted.
+- CLIENT-001: An in-flight operation started for account A can finish for A
+  after replacement with B, but cannot silently proceed as B.
 - CLIENT-002: A caller can detect a credential update caused by a request and
   obtain the updated state for its own persistence policy.
 - CLIENT-002: When a refresh for account A completes after account B's
@@ -128,9 +137,10 @@ also approved support for concurrent ordinary API and download operations on
 one unchanged configured client. The owner approved allowing callers to detect
 credential changes, including access-token refresh, while retaining application
 ownership of storage and persistence timing. The owner also approved protecting
-replacement credentials from an earlier refresh. Other concurrent actions,
-earlier request outcomes, refresh coordination, notification details, storage
-behavior, and `nil` remain open.
+replacement credentials from an earlier refresh, and allowing in-flight
+operations to finish for their original account without switching accounts.
+Other concurrent actions, waiting on replacement, refresh coordination,
+notification details, storage behavior, and `nil` remain open.
 
 ## Verification
 
@@ -138,7 +148,8 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The four approved slices are not verified.
+can affect replacement credentials. The five approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
-concurrent-use scenario, update notification or replacement protection.
+concurrent-use scenario, update notification, replacement protection or the
+in-flight account-identity guarantee.
 No tests were run for this documentation decision.
