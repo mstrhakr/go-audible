@@ -64,14 +64,21 @@ state changes, including when a request refreshes an access token. The
 application remains responsible for its own storage and when to persist.
 The notification mechanism is not specified by this decision.
 
-**Current gap:** No credential-change notification is provided. Callers can
-retrieve a snapshot but cannot rely on a change signal. This approval does
-not authorize a runtime change.
+**Approved slice (2026-12-03):** A refresh started for earlier credentials
+must not modify replacement credentials installed before that refresh completes.
+This does not determine whether the earlier request completes, is canceled,
+or returns an error.
 
-**Open:** How should concurrent refreshes and credential replacement interact?
-Which changes trigger notification, and what are the delivery, failure and
-concurrency guarantees? What file and error guarantees apply across platforms?
-Refresh-token rotation semantics are not decided here.
+**Current gaps:** No credential-change notification is provided. A refresh
+updates whichever credentials are current when its response is applied, so it
+can modify replacement credentials. These approvals do not authorize a runtime
+change.
+
+**Open:** What happens to earlier requests when credentials are replaced, and
+how are concurrent refreshes coordinated? Which changes trigger notification,
+and what are the delivery, failure and concurrency guarantees? What file and
+error guarantees apply across platforms? Refresh-token rotation semantics are
+not decided here.
 
 ## Dependencies
 
@@ -102,6 +109,8 @@ Approved scope, not yet verified:
   unchanged configured client leave its state uncorrupted.
 - CLIENT-002: A caller can detect a credential update caused by a request and
   obtain the updated state for its own persistence policy.
+- CLIENT-002: When a refresh for account A completes after account B's
+  credentials are installed, account B's credentials remain unchanged by it.
 
 Proposed for review, not yet approved:
 
@@ -118,15 +127,18 @@ copying is a possible implementation, not a contractual mechanism. The owner
 also approved support for concurrent ordinary API and download operations on
 one unchanged configured client. The owner approved allowing callers to detect
 credential changes, including access-token refresh, while retaining application
-ownership of storage and persistence timing. Other concurrent actions, refresh
-coordination, notification details, storage behavior, and `nil` remain open.
+ownership of storage and persistence timing. The owner also approved protecting
+replacement credentials from an earlier refresh. Other concurrent actions,
+earlier request outcomes, refresh coordination, notification details, storage
+behavior, and `nil` remain open.
 
 ## Verification
 
 Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
-implemented and credential-change notification is absent; the three approved
-slices are not verified. The referenced tests do not establish two-way input
-independence, the approved concurrent-use scenario or update notification.
+implemented, credential-change notification is absent and an earlier refresh
+can affect replacement credentials. The four approved slices are not verified.
+The referenced tests do not establish two-way input independence, the approved
+concurrent-use scenario, update notification or replacement protection.
 No tests were run for this documentation decision.
