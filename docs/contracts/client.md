@@ -74,6 +74,11 @@ Callers can detect pending newer credential state and retrieve the latest
 snapshot; multiple changes may be coalesced rather than individually
 notified. The notification mechanism is not specified by this decision.
 
+**Approved slice (2026-12-03):** If the application saves and acknowledges
+snapshot A after the client has changed to B, acknowledging A must not clear
+the pending indication for B. This does not prescribe the acknowledgement
+mechanism or guarantee persistence across a process crash.
+
 **Approved slice (2026-12-03):** A refresh started for earlier credentials
 must not modify replacement credentials installed before that refresh completes.
 This does not determine whether the earlier request completes, is canceled,
@@ -85,9 +90,9 @@ can modify replacement credentials. These approvals do not authorize a runtime
 change.
 
 **Open:** How are concurrent refreshes coordinated? Which changes trigger
-notification, and what are the acknowledgement, delivery, failure, crash
-durability and concurrency guarantees? What file and error guarantees apply
-across platforms? Refresh-token rotation semantics are not decided here.
+notification, and what are the remaining acknowledgement, delivery, failure,
+crash durability and concurrency guarantees? What file and error guarantees
+apply across platforms? Refresh-token rotation semantics are not decided here.
 
 ## Dependencies
 
@@ -123,6 +128,8 @@ Approved scope, not yet verified:
 - CLIENT-002: If credentials change twice before the caller persists them, it
   can detect pending newer state and retrieve the latest snapshot without
   requiring a separate notification for each intermediate change.
+- CLIENT-002: If the caller saves and acknowledges A after B arrives, B remains
+  detectable as pending.
 - CLIENT-002: When a refresh for account A completes after account B's
   credentials are installed, account B's credentials remain unchanged by it.
 
@@ -142,11 +149,12 @@ also approved support for concurrent ordinary API and download operations on
 one unchanged configured client. The owner approved allowing callers to detect
 credential changes, including access-token refresh, while retaining application
 ownership of storage and persistence timing. The owner approved detecting
-pending latest state with intermediate changes allowed to coalesce. The owner
-also approved protecting replacement credentials from an earlier refresh, and
-allowing in-flight operations to finish for their original account without
-switching accounts. Other concurrent actions, waiting on replacement, refresh
-coordination, notification details, storage behavior, and `nil` remain open.
+pending latest state with intermediate changes allowed to coalesce, and
+preserving a newer pending change when an older saved snapshot is acknowledged.
+The owner also approved protecting replacement credentials from an earlier
+refresh, and allowing in-flight operations to finish for their original account
+without switching accounts. Other concurrent actions, waiting on replacement,
+refresh coordination, notification details, storage behavior, and `nil` remain open.
 
 ## Verification
 
@@ -154,8 +162,8 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The five approved slices are not verified.
+can affect replacement credentials. The six approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
-in-flight account-identity guarantee.
+in-flight account-identity guarantee or safe acknowledgement of an older snapshot.
 No tests were run for this documentation decision.
