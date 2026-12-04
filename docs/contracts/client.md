@@ -89,6 +89,12 @@ must not modify replacement credentials installed before that refresh completes.
 This does not determine whether the earlier request completes, is canceled,
 or returns an error.
 
+**Approved slice (2026-12-03):** When two operations on the same client need
+token refresh, cancellation of one operation must not by itself cancel the
+other. The other may still fail because of its own context or a real refresh
+or service error. This does not decide whether refresh requests are combined
+or how individual refresh failures are reported.
+
 **Current gaps:** No credential-change notification is provided. A refresh
 updates whichever credentials are current when its response is applied, so it
 can modify replacement credentials. These approvals do not authorize a runtime
@@ -139,6 +145,8 @@ Approved scope, not yet verified:
   detectable as pending.
 - CLIENT-002: When a refresh for account A completes after account B's
   credentials are installed, account B's credentials remain unchanged by it.
+- CLIENT-002: Canceling one of two operations needing refresh does not by itself
+  cancel the other operation.
 
 Proposed for review, not yet approved:
 
@@ -162,9 +170,10 @@ The owner also approved protecting replacement credentials from an earlier
 refresh, and allowing in-flight operations to finish for their original account
 without switching accounts. For multiple accounts, the owner approved separate
 concurrently usable clients with independent credentials, leaving storage,
-merging and account selection to the application. Other concurrent actions,
-waiting on replacement, refresh coordination, notification details, storage
-behavior, and `nil` remain open.
+merging and account selection to the application. The owner also approved
+independent cancellation for two operations requiring refresh. Other concurrent
+actions, waiting on replacement, refresh coordination, notification details,
+storage behavior, and `nil` remain open.
 
 ## Verification
 
@@ -172,9 +181,10 @@ Evidence: [credential and refresh tests](../../audible_additional_test.go) and
 [client tests](../../audible_test.go). They do not establish the entire
 concurrency or persistence contract. The approved ownership slice is not
 implemented, credential-change notification is absent and an earlier refresh
-can affect replacement credentials. The seven approved slices are not verified.
+can affect replacement credentials. The eight approved slices are not verified.
 The referenced tests do not establish two-way input independence, the approved
 concurrent-use scenario, update notification, replacement protection or the
 in-flight account-identity guarantee, safe acknowledgement of an older snapshot,
-or concurrent isolation across independently managed account clients.
+concurrent isolation across independently managed account clients, or the
+approved independent-cancellation scenario.
 No tests were run for this documentation decision.
