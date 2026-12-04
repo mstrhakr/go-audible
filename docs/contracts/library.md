@@ -66,6 +66,12 @@ use or discard those items and how to update its own storage. This does not
 define the error's exact identity, completion thresholds or handling of a
 partially decoded failing page.
 
+**Approved slice (2026-12-03):** All-library retrieval tolerates a transient
+duplicate-only page that can be followed by new items. If repeated nonempty
+pages persist without progress, retrieval stops with an error and previously
+collected items rather than looping indefinitely or reporting completeness.
+The exact repetition threshold is not fixed by this decision.
+
 **Open:** Which termination, ordering, deduplication, and partial-result
 behaviors should be stable promises? How should callers distinguish a
 confirmed complete result from a best-effort result?
@@ -102,10 +108,12 @@ Approved scope, not yet verified:
   proof that the upstream library was fully exposed.
 - LIB-002: If a later page fails or retrieval is canceled, items from earlier
   successful pages are returned together with an error.
+- LIB-002: A transient duplicate-only page can be followed by new items;
+  persistent no-progress repetition ends with an error and collected items.
 
 Proposed for review, not yet approved:
 
-- LIB-002: A short or duplicate-only page does not silently discard later results.
+- LIB-002: A short page does not silently discard later results.
 - LIB-003: Each supported identifier survives the agreed JSON and retrieval flows.
 - LIB-003: Metadata eligibility is distinguishable from a successful license request.
 
@@ -114,9 +122,10 @@ Proposed for review, not yet approved:
 On 2026-12-03 the owner approved distinguishing a known reported gap from
 uncertain completeness, while leaving returned items usable and pruning to
 the application. The owner also approved returning previously collected items
-with an error after a later page fails or cancellation occurs. API shape,
-exact error identity, handling of a failing page and identifier serialization
-remain open.
+with an error after a later page fails or cancellation occurs, and bounded
+handling of persistent duplicate-only pages while allowing transient repeats.
+API shape, exact error identity, handling of a failing page, repetition
+threshold and identifier serialization remain open.
 
 ## Verification
 
@@ -127,4 +136,5 @@ completeness slice has not been verified; the existing total enables callers
 to detect a numeric gap but does not expose a distinct completeness status.
 The approved partial-result slice is consistent with the inspected
 `GetAllLibraryWithTotal` error paths, but has not been verified for all
-approved cases. No tests were run for these documentation decisions.
+approved cases. Existing tests reference transient and persistent repeated-page
+scenarios, but no tests were run for these documentation decisions.
