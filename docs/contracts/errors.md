@@ -1,6 +1,7 @@
 # ERR: Errors And Diagnostics
 
-**Status:** Draft extraction; observed behavior, not owner approval.
+**Status:** Draft extraction; ERR-001 contains one narrowly approved slice.
+The rest of the contract remains unapproved.
 
 **Baseline:** 2026-12-03, runtime `807beb3`; see the
 [inventory](inventory.md#scope-and-evidence) for worktree and research scope.
@@ -30,9 +31,25 @@ Evidence: [library.go](../../library.go), `doAPIRequest`;
 [download.go](../../download.go), `LicenseDeniedError`,
 `HasReason`, `DownloadBookWithOptions`.
 
+**Approved slice (2026-12-16):** A readable HTTP 429 response on the shared
+signed API request path produces a structured error exposing the available
+`Retry-After` value. Callers can still identify it with
+`errors.Is(err, ErrRateLimited)`. Direct comparison with `ErrRateLimited`
+need not continue to work. A 429 does not trigger a new automatic SDK retry.
+This enables consumers to implement their own pacing without requiring a
+custom HTTP transport.
+
+This decision covers signed library and license requests that use this path;
+it does not extend 429 classification to authentication, token refresh, or
+CDN requests. It does not decide the error's concrete API, parsing of missing
+or malformed values, cooldown policy, or download-watchdog behavior.
+
+**Current mismatch:** The shared signed API request path returns the sentinel
+directly and discards `Retry-After`. Approval does not verify implementation.
+
 **Open:** Which errors are stable across operation paths, context error
-preservation, retry classification, and whether HTTP status/retry metadata
-needs a structured public representation.
+preservation, retry classification, and what other HTTP status metadata needs
+a structured public representation.
 
 ### ERR-002: Sensitive Diagnostics
 
@@ -75,8 +92,9 @@ Candidate cases:
 
 ## Decisions
 
-No ERR requirement approved. Existence of an exported sentinel does not prove
-every operation emits it. Sensitive-output changes remain tracked separately.
+Only the ERR-001 429 slice above is approved; no whole ERR requirement is
+approved. Existence of an exported sentinel does not prove every operation
+emits it. Sensitive-output changes remain tracked separately.
 
 ## Verification
 
