@@ -161,6 +161,16 @@ _, err = client.DownloadBookWithOptions(ctx, "B08G9PRS1K", writer,
 
 For AAXC content, `info.LicenseResponse` may contain `Key` and `IV` for decryption.
 
+## Rate-limit errors
+
+Signed API requests return a `*audible.RateLimitError` for HTTP 429. Use
+`errors.Is(err, audible.ErrRateLimited)` to identify it, including through
+wrappers; direct equality with the sentinel no longer works. Use `errors.As`
+to access its `RetryAfter` field. This is the unparsed `Retry-After` header,
+which may be empty or malformed; callers decide how to validate it and when
+to retry. The SDK does not automatically retry these 429s. This behavior does
+not cover authentication, token refresh, or CDN responses.
+
 ## Activation Bytes (AAX)
 
 ```go

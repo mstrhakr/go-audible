@@ -16,3 +16,15 @@ var (
 	ErrInvalidActivation  = errors.New("invalid activation blob")
 	ErrDownloadStalled    = errors.New("download stalled")
 )
+
+// RateLimitError reports an HTTP 429 from a signed API request.
+// RetryAfter contains the unparsed Retry-After header, or an empty string if
+// it was absent. The value may be malformed and must be validated by callers.
+// Use errors.Is(err, ErrRateLimited) to identify this error.
+type RateLimitError struct {
+	RetryAfter string
+}
+
+func (e *RateLimitError) Error() string { return ErrRateLimited.Error() }
+
+func (e *RateLimitError) Unwrap() error { return ErrRateLimited }
