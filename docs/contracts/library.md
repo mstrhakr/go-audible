@@ -126,10 +126,11 @@ Approved scope, not yet verified:
   successful pages are returned together with an error.
 - LIB-002: A transient duplicate-only page can be followed by new items;
   persistent no-progress repetition ends with an error and collected items.
+- LIB-002: A short nonempty page alone does not end retrieval; if no other
+  applicable stopping condition is met, retrieval continues to the next page.
 
 Proposed for review, not yet approved:
 
-- LIB-002: A short page does not silently discard later results.
 - LIB-003: Each supported identifier survives the agreed JSON and retrieval flows.
 - LIB-003: Metadata eligibility is distinguishable from a successful license request.
 
@@ -142,6 +143,10 @@ with an error after a later page fails or cancellation occurs, and bounded
 handling of persistent duplicate-only pages while allowing transient repeats.
 API shape, exact error identity, handling of a failing page, repetition
 threshold and identifier serialization remain open.
+
+On 2026-12-04 the owner approved continuing after a short nonempty page when
+no other applicable stopping condition is met. Other stopping conditions
+remain undecided.
 
 ## Verification
 
