@@ -9,7 +9,7 @@ worktree pass with adaptations of the established workflow; see
 [source provenance](sources.md#workflow-provenance). No runtime files changed.
 
 Ten provisional behavioral owners cover 24 requirement IDs: ten draft owner
-documents, four partially approved requirements (CLIENT-001/002 and LIB-001/002), zero fully approved
+documents, five partially approved requirements (CLIENT-001/002, LIB-001/002 and ERR-001), zero fully approved
 requirements and zero requirements claimed as behaviorally verified by this
 pass. This counts documents and review units, not completeness.
 
@@ -20,7 +20,7 @@ pass. This counts documents and review units, not completeness.
 | [DL-001/002/003](downloads.md#requirements) | License normalization/vouchers/URL fallback, streaming callbacks, narrow retries, idle cancellation | Malformed license outcomes, short writes/counts, cleanup/callback failures and writer blocking need deeper review |
 | [AUTH-001/002/003](authentication.md#requirements) | PKCE URL, redirect parser, iPhone/Android registration, deregistration | Pending sign-in association, response validity and concurrent auth state need decisions |
 | [HTTP-001/002](transport.md#requirements) | Marketplace helpers, overrides, signed API and CDN client construction | Per-path routing, redirect policy, supplied-client semantics, limits and supported regions need decisions |
-| [ERR-001/002](errors.md#requirements) | Sentinels, API statuses, structured denials, raw diagnostics | Cross-operation taxonomy, safe output, context and retry identity not established |
+| [ERR-001/002](errors.md#requirements) | Sentinels, API statuses, structured denials, raw diagnostics | Signed API 429 identity and unparsed retry header approved and mock-tested; other paths, taxonomy and safe diagnostics need decisions |
 | [META-001/002](metadata.md#requirements) | Chapter endpoint/representation/formatter and date parser | Missing/nested metadata, units, formatting and timezone promises need refinement |
 | [ACT-001/002](activation.md#requirements) | Cached/fresh activation, endpoint and two extraction helpers | Cache lifecycle, profile coverage and legacy heuristic guarantees need refinement |
 | [CRYPTO-001/002](crypto.md#requirements) | Random inputs, RSA formats/signature, AES/PBKDF2/voucher and XXTEA helpers | Wire vectors, invalid inputs, compatibility and security-use guidance need refinement |

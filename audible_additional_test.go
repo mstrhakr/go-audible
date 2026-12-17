@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,6 +24,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -318,7 +320,7 @@ func TestDoAPIRequestStatusMapping(t *testing.T) {
 	c.SetAPIEndpoint(server.URL)
 
 	_, err := c.doAPIRequest(context.Background(), "GET", "/test", "")
-	if err != ErrRateLimited {
+	if !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("expected ErrRateLimited, got %v", err)
 	}
 
@@ -336,6 +338,102 @@ func TestDoAPIRequestStatusMapping(t *testing.T) {
 	_, err = c.doAPIRequest(context.Background(), "GET", "/test", "")
 	if err != ErrNotFound {
 		t.Fatalf("expected ErrNotFound, got %v", err)
+	}
+
+	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Retry-After", "120")
+		w.WriteHeader(http.StatusServiceUnavailable)
+	})
+	_, err = c.doAPIRequest(context.Background(), "GET", "/test", "")
+	var rateErr *RateLimitError
+	if err == nil || errors.Is(err, ErrRateLimited) || errors.As(err, &rateErr) {
+		t.Fatalf("unexpected rate-limit classification for 503: %v", err)
+	}
+}
+
+func TestRateLimitErrorsFromSignedRequests(t *testing.T) {
+	key := generateTestPrivateKey(t)
+	requests := []struct {
+		name string
+		call func(*Client, context.Context) error
+	}{
+		{"library", func(c *Client, ctx context.Context) error {
+			_, err := c.GetLibrary(ctx)
+			return err
+		}},
+		{"all library", func(c *Client, ctx context.Context) error {
+			_, err := c.GetAllLibrary(ctx)
+			return err
+		}},
+		{"license", func(c *Client, ctx context.Context) error {
+			_, err := c.GetDownloadInfo(ctx, "B001")
+			return err
+		}},
+		{"download", func(c *Client, ctx context.Context) error {
+			_, err := c.DownloadBook(ctx, "B001", &testDownloadWriter{})
+			return err
+		}},
+	}
+	headers := []struct {
+		name  string
+		value string
+	}{
+		{"delta seconds", "120"},
+		{"HTTP date", "Wed, 21 Oct 2037 07:28:00 GMT"},
+		{"missing", ""},
+		{"malformed", "not-a-date"},
+	}
+	for _, request := range requests {
+		for _, header := range headers {
+			t.Run(request.name+"/"+header.name, func(t *testing.T) {
+				var calls atomic.Int32
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					calls.Add(1)
+					if header.value != "" {
+						w.Header().Set("Retry-After", header.value)
+					}
+					w.WriteHeader(http.StatusTooManyRequests)
+				}))
+				defer server.Close()
+				client := NewClient(MarketplaceUS)
+				client.SetAPIEndpoint(server.URL)
+				client.SetCredentials(&Credentials{ADPToken: "token", DevicePrivateKey: key, AccessToken: "access", ExpiresAt: time.Now().Add(time.Hour)})
+
+				err := request.call(client, context.Background())
+				if !errors.Is(err, ErrRateLimited) {
+					t.Fatalf("expected ErrRateLimited, got %v", err)
+				}
+				var rateErr *RateLimitError
+				if !errors.As(err, &rateErr) || rateErr.RetryAfter != header.value {
+					t.Fatalf("expected Retry-After %q, got %v", header.value, err)
+				}
+				if calls.Load() != 1 {
+					t.Fatalf("expected one request without retries, got %d", calls.Load())
+				}
+			})
+		}
+	}
+}
+
+func TestRateLimitRequestCancellation(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+	client := NewClient(MarketplaceUS)
+	client.SetAPIEndpoint(server.URL)
+	client.SetCredentials(&Credentials{ADPToken: "token", DevicePrivateKey: generateTestPrivateKey(t), AccessToken: "access", ExpiresAt: time.Now().Add(time.Hour)})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := client.GetLibrary(ctx)
+	if !errors.Is(err, context.Canceled) || errors.Is(err, ErrRateLimited) {
+		t.Fatalf("expected cancellation without rate-limit classification, got %v", err)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("canceled request reached server %d times", calls.Load())
 	}
 }
 

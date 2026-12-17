@@ -19,7 +19,7 @@ and approval does not prove that the implementation satisfies it.
 | [DL](downloads.md) | License information and download writer lifecycle | Draft foundation |
 | [AUTH](authentication.md) | Sign-in inputs, registration profiles and deregistration | Draft extraction |
 | [HTTP](transport.md) | Marketplaces, endpoint routing and request transport | Draft extraction |
-| [ERR](errors.md) | Error identity, denial reasons and sensitive diagnostics | Draft extraction |
+| [ERR](errors.md) | Error identity, denial reasons and sensitive diagnostics | Draft; one narrow slice approved |
 | [META](metadata.md) | Chapter retrieval/formatting and date parsing | Draft extraction |
 | [ACT](activation.md) | Activation retrieval, caching and extraction | Draft extraction |
 | [CRYPTO](crypto.md) | Public crypto helpers and protocol encodings | Draft extraction |

@@ -549,7 +549,7 @@ func (c *Client) doAPIRequest(ctx context.Context, method, path, body string) ([
 	case http.StatusNotFound:
 		return nil, ErrNotFound
 	case http.StatusTooManyRequests:
-		return nil, ErrRateLimited
+		return nil, &RateLimitError{RetryAfter: resp.Header.Get("Retry-After")}
 	default:
 		return nil, fmt.Errorf("API error (status %d): %s", resp.StatusCode, string(respBody))
 	}
