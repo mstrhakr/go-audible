@@ -195,6 +195,12 @@ Use `GetMarketplace("us")` or `AllMarketplaces()` for lookup/discovery.
 - `examples/basic`: authentication + library listing
 - `examples/download`: fetch metadata + download a title
 
+## Behavioral Contracts
+
+[Draft contracts](docs/contracts/README.md) map SDK ownership, observed
+behavior, open decisions, and verification. Some narrow slices are approved,
+but no whole contract has been approved or verified.
+
 ## License
 
 MIT
